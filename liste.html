@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mes mots de passe</title>
+    <style>
+        :root {
+            --bg: #f9fafb;
+            --card: #ffffff;
+            --text: #111827;
+            --text-light: #6b7280;
+            --border: #d1d5db;
+            --primary: #4b5563;
+            --danger: #dc2626;
+            --danger-hover: #b91c1c;
+        }
+        body {
+            font-family: system-ui, sans-serif;
+            background: var(--bg);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        h1 { font-size: 1.6rem; margin-bottom: 24px; text-align: center; }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+        .service { font-weight: 600; font-size: 1.15rem; margin-bottom: 8px; }
+        .row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 6px 0;
+            color: var(--text-light);
+        }
+        .password { flex: 1; word-break: break-all; }
+        .btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 0.95rem;
+            padding: 0 8px;
+        }
+        .eye-btn { color: var(--primary); }
+        .eye-btn:hover { color: #374151; text-decoration: underline; }
+        .delete-btn { color: var(--danger); font-weight: 500; }
+        .delete-btn:hover { color: var(--danger-hover); text-decoration: underline; }
+        .back {
+            display: block;
+            text-align: center;
+            margin-top: 32px;
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .back:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Mes mots de passe</h1>
+
+        <div id="liste"></div>
+
+        <a href="index.html" class="back">← Retour à l'ajout</a>
+    </div>
+
+    <script>
+        async function loadListe() {
+            try {
+                const r = await fetch('/api/liste');
+                const data = await r.json();
+
+                const cont = document.getElementById('liste');
+
+                if (data.length === 0) {
+                    cont.innerHTML = '<p style="text-align:center; color:#6b7280;">Aucun compte enregistré.</p>';
+                    return;
+                }
+
+                cont.innerHTML = '';
+
+                data.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'card';
+                    card.innerHTML = `
+                        <div class="service">${item.service}</div>
+                        <div class="row">
+                            <span>Identifiant : ${item.identifiant}</span>
+                        </div>
+                        <div class="row">
+                            <span class="password" id="mdp-${item.id}">••••••••••••</span>
+                            <button class="btn eye-btn" onclick="toggle('${item.id}', '${item.password.replace(/'/g, "\\'")}')">Voir</button>
+                        </div>
+                        <div class="row" style="font-size:0.85rem;">
+                            Ajouté le ${new Date(item.dateAjout).toLocaleString('fr-FR')}
+                        </div>
+                        <div style="text-align:right; margin-top:12px;">
+                            <button class="btn delete-btn" onclick="supprimer(${item.id})">Supprimer</button>
+                        </div>
+                    `;
+                    cont.appendChild(card);
+                });
+            } catch (err) {
+                document.getElementById('liste').innerHTML = '<p style="color:#dc2626;">Erreur de chargement</p>';
+            }
+        }
+
+        function toggle(id, mdp) {
+            const el = document.getElementById(`mdp-${id}`);
+            const btn = el.nextElementSibling;
+            if (el.textContent === '••••••••••••') {
+                el.textContent = mdp;
+                btn.textContent = 'Cacher';
+            } else {
+                el.textContent = '••••••••••••';
+                btn.textContent = 'Voir';
+            }
+        }
+
+        async function supprimer(id) {
+            if (!confirm("Vraiment supprimer ce compte ? Cette action est irréversible.")) return;
+
+            try {
+                const r = await fetch(`/api/supprimer/${id}`, { method: 'DELETE' });
+                if (!r.ok) throw new Error('Erreur suppression');
+                alert("Compte supprimé avec succès");
+                loadListe();
+            } catch (err) {
+                alert("Erreur lors de la suppression");
+            }
+        }
+
+        // Chargement initial
+        loadListe();
+    </script>
+
+</body>
+</html>
